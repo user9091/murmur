@@ -34,7 +34,7 @@ jobs:
           top="$PWD/rpmbuild"
           stage="$(mktemp -d)"
           mkdir -p "$top"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS} "$stage/murmur-1.1.0"
-          git archive HEAD | tar -xf - -C "$stage/murmur-1.1.0"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive HEAD | tar -xf - -C "$stage/murmur-1.1.0"
           cp -a libtinyasr.so libwhistle.so whistle.cact models "$stage/murmur-1.1.0/"
           tar -cf "$top/SOURCES/murmur-1.1.0.tar" -C "$stage" murmur-1.1.0
           rm -rf "$stage"
