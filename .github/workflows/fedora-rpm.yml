@@ -20,7 +20,7 @@ jobs:
             glib2 gtk4 gtk3 libadwaita pipewire-utils pulseaudio-utils wl-clipboard \
             libevdev xorg-x11-server-Xwayland ffmpeg-free desktop-file-utils
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -59,7 +59,7 @@ jobs:
           test -x /usr/bin/murmur
 
       - name: Upload smaller Whistle RPM
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: murmur-fedora45-x86_64
           path: rpmbuild/RPMS/x86_64/murmur-1*.rpm
@@ -68,7 +68,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload optional TinyASR RPM
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: murmur-tinyasr-fedora45-x86_64
           path: rpmbuild/RPMS/x86_64/murmur-tinyasr-*.rpm
