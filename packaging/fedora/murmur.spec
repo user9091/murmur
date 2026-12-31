@@ -14,7 +14,6 @@ BuildRequires:  python3-gobject
 BuildRequires:  gtk4
 BuildRequires:  libadwaita
 BuildRequires:  desktop-file-utils
-BuildRequires:  libappstream-glib
 Requires:       python3
 Requires:       python3-gobject
 Requires:       python3-cairo
