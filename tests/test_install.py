@@ -104,3 +104,5 @@ class Models(unittest.TestCase):
         self.assertTrue((app / "models/en.tzf.gz").exists())
         self.assertTrue((app / "personal.txt").exists())
         self.assertTrue((stage / "usr/bin/murmur").samefile(app / "murmur.py"))
+        for helper in ("indicator.py", "captions.py", "caption_style.py"):
+            self.assertTrue((app / helper).is_file(), helper)

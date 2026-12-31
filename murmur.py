@@ -19,15 +19,15 @@ def forward_shortcut():
         return False
 
 
-def launch_indicator():
+def launch_popup(script, *args):
     if not os.environ.get("DISPLAY"):
         return None
     env = dict(os.environ, GDK_BACKEND="x11", NO_AT_BRIDGE="1")
     for name in ("DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN"):
         env.pop(name, None)
     try:
-        helper = os.path.join(os.path.dirname(os.path.realpath(__file__)), "indicator.py")
-        return subprocess.Popen(["/usr/bin/python3", "-B", helper], stdin=subprocess.PIPE,
+        helper = os.path.join(os.path.dirname(os.path.realpath(__file__)), script)
+        return subprocess.Popen(["/usr/bin/python3", "-B", helper, *args], stdin=subprocess.PIPE,
                                 bufsize=0, env=env)
     except OSError:
         return None
@@ -39,7 +39,7 @@ early_indicator = None
 if __name__ == "__main__" and sys.argv[1:] == ["--toggle"] and not os.path.exists("/.flatpak-info"):
     if forward_shortcut():
         sys.exit(0)
-    early_indicator = launch_indicator()
+    early_indicator = launch_popup("indicator.py")
     if early_indicator:
         try:
             early_indicator.stdin.write(b"starting 0 0\n")
@@ -49,6 +49,7 @@ if __name__ == "__main__" and sys.argv[1:] == ["--toggle"] and not os.path.exist
 
 import json
 import math
+import shutil
 from pathlib import Path
 import threading
 import time
@@ -64,6 +65,7 @@ import hold
 import insertion
 import clipboard
 import history
+import caption_style
 from settings_ui import Settings
 
 CONFIG = Path(GLib.get_user_config_dir()) / "murmur-dictation" / "preferences.json"
@@ -98,7 +100,8 @@ def button(name, tip, clicked):
 
 def read_prefs():
     prefs = {"model": MODELS[0], "whistle_language": "", "language": "English", "copy": True, "mic": "", "mic_name": "",
-             "terms": "", "use_terms": True, "preserve": True, "stats": True, "history": False}
+             "terms": "", "use_terms": True, "preserve": True, "stats": True, "history": False,
+             "captions": caption_style.DEFAULTS.copy()}
     try:
         data = json.loads(CONFIG.read_text())
         if isinstance(data, dict):
@@ -107,6 +110,7 @@ def read_prefs():
                     prefs[key] = data[key]
     except (OSError, ValueError):
         pass
+    prefs["captions"] = caption_style.validated(prefs["captions"])
     if prefs["language"] not in LANGUAGES:
         prefs["language"] = "English"
     if prefs["model"] not in MODELS:
@@ -184,7 +188,16 @@ class Window(Adw.ApplicationWindow):
         self.auto.set_tooltip_text("Copy each new dictation to the clipboard when you stop")
         self.auto.connect("notify::active", self.save)
         auto_label = label("Auto-copy", "foot", mnemonic_widget=self.auto)
-        footer = box(self.lang, Gtk.Box(hexpand=True), auto_label, self.auto,
+        self.captions_process = None
+        self.captions_label = label("Live captions")
+        self.captions_button = Gtk.Button(
+            child=box(icon("media-view-subtitles"), self.captions_label, gap=6),
+            valign=CENTER, visible=not SANDBOXED)
+        self.captions_button.add_css_class("captions")
+        self.captions_button.connect("clicked", self.toggle_captions)
+        self.captions_button.set_tooltip_text("Show subtitles for system audio  (Ctrl+L)")
+        footer = box(self.lang, Gtk.Box(hexpand=True), self.captions_button,
+                     Gtk.Box(hexpand=True), auto_label, self.auto,
                      margin_end=5, margin_top=8, margin_bottom=7)
         body = box(hero, self.status, sheet, footer, tip, vertical=True, gap=6,
                    margin_start=20, margin_end=20)
@@ -246,6 +259,57 @@ class Window(Adw.ApplicationWindow):
         bar.pack_end(self.history_button)
         bar.pack_end(self.open_button)
         return bar
+
+    def toggle_captions(self, *_):
+        if self.captions_process:
+            self.stop_captions()
+            return
+        if SANDBOXED:
+            return
+        if not shutil.which("parec"):
+            self.message("Install pulseaudio-utils to caption system audio.")
+            return
+        model = self.prefs["model"]
+        language = self.prefs[self.language_key()]
+        process = launch_popup("captions.py", model, language)
+        if not process:
+            self.message("Live captions need XWayland for the floating window.")
+            return
+        self.captions_process = process
+        self.send_caption_style()
+        self.captions_button.add_css_class("active")
+        self.captions_label.set_label("Stop captions")
+        self.captions_button.set_tooltip_text(f"Stop live captions · {model} · {language}  (Ctrl+L)")
+
+        def check_exit():
+            status = process.poll()
+            if status is None:
+                return True
+            process.stdin.close()
+            if self.captions_process is process:
+                self.captions_process = None
+                self.captions_button.remove_css_class("active")
+                self.captions_label.set_label("Live captions")
+                self.captions_button.set_tooltip_text("Show subtitles for system audio  (Ctrl+L)")
+                if status == 2:
+                    self.message("Captions stopped. Check your sound output and speech model.")
+                elif status:
+                    self.message("Could not open live captions. Check XWayland and GTK 3.")
+            return False
+        GLib.timeout_add(180, check_exit)
+
+    def send_caption_style(self):
+        process = self.captions_process
+        if process and not process.stdin.closed:
+            # Only appearance data goes to the overlay, never the full preferences.
+            try:
+                process.stdin.write(json.dumps(self.prefs["captions"]).encode() + b"\n")
+            except BrokenPipeError:
+                pass  # The user closed the popup before check_exit ran.
+
+    def stop_captions(self):
+        if self.captions_process:
+            self.captions_process.stdin.close()
 
     def open_history(self):
         if self.app.job or self.settings_active():
@@ -481,6 +545,8 @@ class Window(Adw.ApplicationWindow):
     def set_preference(self, key, value):
         self.prefs[key] = value
         self.save()
+        if key == "captions":
+            self.send_caption_style()
         if key == "stats":
             self.show_stats(self.last_stats)
 
@@ -655,6 +721,7 @@ class Window(Adw.ApplicationWindow):
                 cr.stroke()
 
     def closing(self, *_):
+        self.stop_captions()
         if self.history_window:
             self.history_window.destroy()
             self.history_window = None
@@ -673,7 +740,7 @@ class StatusOverlay:
     """Isolate the GTK 3 popup from the GTK 4 app and keep its lifetime tied to stdin."""
     def __init__(self):
         global early_indicator
-        self.process = early_indicator or launch_indicator()
+        self.process = early_indicator or launch_popup("indicator.py")
         early_indicator = None
         self.summarized = False
         if self.process:
@@ -730,6 +797,7 @@ class Murmur(Adw.Application):
                 ("global-shortcut", None, self.handle_shortcut),
                 ("cancel", "Escape", self.cancel),
                 ("import", "<Control>o", lambda: self.window.open_audio()),
+                ("captions", "<Control>l", lambda: self.window.toggle_captions()),
                 ("history", "<Control>h", lambda: self.window.open_history()),
                 ("save", "<Control>s", lambda: self.window.save_text()),
                 ("copy", "<Control><Shift>c", lambda: self.copy_text(self.window.text())),
@@ -1097,6 +1165,8 @@ class Murmur(Adw.Application):
         self.exit_when_hidden()
 
     def do_shutdown(self):
+        if self.window:
+            self.window.stop_captions()
         self.close_check()
         self.hide_overlay()
         if self.standby:

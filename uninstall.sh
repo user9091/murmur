@@ -30,8 +30,8 @@ if [[ -f models.sha256 ]]; then
   rm -f -- models.sha256
 fi
 rm -f -- licenses/{LICENSE,TinyASR,Silero-VAD,Cactus-Whistle,LLVM}
-rm -f -- libtinyasr.so libwhistle.so whistle.cact whistle.py engine.py murmur.py shortcut.py hold.py settings_ui.py history.py clipboard.py insertion.py indicator.py Murmur.svg style.css languages.json README.md .murmur-install uninstall.sh
-rm -f -- screenshots/{editor,general,history,indicator,main,recovery,shortcuts,vocab,vocabulary,whistle}.png
+rm -f -- libtinyasr.so libwhistle.so whistle.cact whistle.py engine.py murmur.py shortcut.py hold.py settings_ui.py history.py clipboard.py insertion.py indicator.py captions.py caption_style.py Murmur.svg style.css languages.json README.md .murmur-install uninstall.sh
+rm -f -- screenshots/{captions-active,captions-overlay,editor,general,history,indicator,live-captions,main,recovery,shortcuts,vocab,vocabulary,whistle}.png
 rmdir screenshots 2>/dev/null || true
 rmdir models licenses 2>/dev/null || true
 cd "$data"

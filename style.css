@@ -59,3 +59,13 @@ window.murmur.dark {background: #1c1b23; color: #f6f4ff;}
 }
 .murmur.dark .model-badge, .murmur.dark .model-picker > button {color: #d0beff;}
 .murmur .model-picker > button:hover {background: rgba(126, 92, 235, .23);}
+.murmur button.captions {
+    background: rgba(126, 92, 235, .12);
+    color: #6040ba;
+    padding: 5px 11px;
+    border-radius: 10px;
+    font-weight: 650;
+}
+.murmur.dark button.captions {color: #d0beff;}
+.murmur button.captions:hover {background: rgba(126, 92, 235, .23);}
+.murmur button.captions.active {background: #6947d9; color: white;}

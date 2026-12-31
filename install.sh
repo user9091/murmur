@@ -58,7 +58,7 @@ trap 'rm -rf -- "$stage"' EXIT
 touch "$stage/.murmur-install"
 install -m755 murmur.py "$stage"
 install -m644 engine.py whistle.py shortcut.py hold.py settings_ui.py history.py clipboard.py \
-    insertion.py indicator.py Murmur.svg style.css languages.json "$stage"
+    insertion.py indicator.py captions.py caption_style.py Murmur.svg style.css languages.json "$stage"
 mkdir "$stage/licenses"
 install -m644 LICENSE "$stage/licenses"
 if [[ $choice != whistle ]]; then

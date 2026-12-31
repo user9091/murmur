@@ -35,6 +35,7 @@ def installed_models(root):
 
 MODELS = installed_models(ROOT)
 MODEL_LANGUAGES = {"TinyASR": LANGUAGES, "Whistle": whistle.LANGUAGES}
+CAPTION_PAUSE = 4.0
 RATE = 16000
 BLOCK = 4 * 1024
 MIC = ["pw-record", "--raw", "--rate=16000", "--channels=1", "--format=f32",
@@ -123,7 +124,10 @@ def read_model(filename):
 
 
 class Engine:
-    def __init__(self):
+    def __init__(self, paragraphs=True):
+        # TinyPar retains the whole transcript for final formatting. Live
+        # captions have no final document and may run for hours.
+        self.paragraphs = paragraphs
         self.whistle = None
         self.lib = None
         self.model = self.filename = None
@@ -147,9 +151,10 @@ class Engine:
             self.close()
             speech = read_model(filename)
             vad = read_model("silero_vad.onnx.gz")
-            para = read_model("tinypar.tpar.gz")
             self.model = self.check(self.lib.load(speech, len(speech), vad, len(vad), self.error, len(self.error)))
-            self.check(self.lib.set_para(self.model, para, len(para), self.error, len(self.error)))
+            if self.paragraphs:
+                para = read_model("tinypar.tpar.gz")
+                self.check(self.lib.set_para(self.model, para, len(para), self.error, len(self.error)))
             self.lib.set_threads(self.model, min(os.cpu_count() or 1, 4))
             self.filename = filename
         if live:
@@ -186,7 +191,12 @@ class Transcript:
 
 class Recording:
     """PipeWire produces mono 16 kHz float PCM. Audio is never written to disk."""
-    def __init__(self, language, path=None, microphone="", vocabulary="", model=None):
+    caption_pause = CAPTION_PAUSE
+
+    def __init__(self, language, path=None, microphone="", vocabulary="", model=None, *, captions=False):
+        if captions and path:
+            raise ValueError("Live captions only use system playback.")
+        self.captions = captions
         self.model = model or (MODELS[0] if MODELS else None)
         self.language = language
         self.path = path
@@ -205,6 +215,11 @@ class Recording:
         self.stop.set()
 
     def command(self):
+        if self.captions:
+            # The playback monitor is explicit. Never retry with the default input.
+            return ["parec", "--device=@DEFAULT_MONITOR@", "--raw", "--format=float32le",
+                    "--channels=1", "--rate=16000", "--latency-msec=60",
+                    "--client-name=Murmur", "--stream-name=Live captions"]
         if not self.path:
             if SANDBOXED:
                 return ["parec", "--raw", "--format=float32le", "--channels=1", "--rate=16000",
@@ -233,11 +248,16 @@ class Recording:
                     if time.monotonic() - received > (1 if stopping else 5):
                         if stopping:
                             break
+                        if self.captions:
+                            # Some sound servers suspend an idle monitor.
+                            continue
                         raise RuntimeError("No audio received. Check the input in Sound settings.")
                     continue
                 block = stream.stdout.read(BLOCK)
                 if not block:
                     if not stopping and (stream.wait(timeout=2) or not self.path):
+                        if self.captions:
+                            raise RuntimeError("System audio unavailable. Check your sound output.")
                         raise RuntimeError("Could not decode this audio file." if self.path else
                                            "Microphone unavailable. Check the input in Sound settings.")
                     break
@@ -254,6 +274,12 @@ class Recording:
         # pipe otherwise fills while the model loads and can drop the first words.
         try:
             for block in self.blocks():
+                if self.captions and audio.full():
+                    # Prefer the most recent audio to accumulating playback lag.
+                    try:
+                        audio.get_nowait()
+                    except queue.Empty:
+                        pass
                 audio.put_nowait(block)
                 if not self.ready.is_set():
                     self.ready.set()
@@ -303,7 +329,7 @@ class Recording:
         if self.path:
             blocks = self.blocks()
         else:
-            audio = queue.Queue(maxsize=1024)
+            audio = queue.Queue(maxsize=64 if self.captions else 1024)
             self.capture_error = None
             self.capture_done = threading.Event()
             worker = threading.Thread(target=self.capture, args=(audio,), daemon=True)
@@ -333,9 +359,10 @@ class Recording:
         try:
             session = engine.start(self.language, not self.path, self.vocab.context)
             # Retain at most 30 seconds (1.92 MB) for a final full-context pass.
-            short = None if self.path else bytearray()
+            short = None if self.path or self.captions else bytearray()
             text = Transcript()
             last = ""
+            changed = 0
             for data in samples:
                 count = len(data) // 4
                 if self.path:
@@ -350,10 +377,17 @@ class Recording:
                         short = None
                     if short is not None:
                         short.extend(data)
+                    if self.captions:
+                        if self.seconds - changed >= CAPTION_PAUSE and not text.draft:
+                            text.done.clear()
+                            last = ""
+                        # Keep recent context for line wrapping, even during continuous speech.
+                        del text.done[:-64]
                     current = text.update(engine.lib.session_push(session, data, count))
                 if current != last:
                     preview(self.vocab.apply(current))
                     last = current
+                    changed = self.seconds
             if self.cancel.is_set():
                 return ""
             if self.path:

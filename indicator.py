@@ -1,4 +1,4 @@
-"""A draggable, non-focusing XWayland popup for Murmur's global shortcut."""
+"""Draggable XWayland popups and the global dictation indicator."""
 import json
 import math
 import os
@@ -19,9 +19,9 @@ PAD = 12
 POSITION = Path(GLib.get_user_config_dir()) / "murmur-dictation" / "indicator-position.json"
 
 
-def read_position():
+def read_position(path=POSITION):
     try:
-        saved = json.loads(POSITION.read_text())
+        saved = json.loads(path.read_text())
         if (isinstance(saved["monitor"], str) and isinstance(saved["origin"], list)
                 and all(0 <= saved[key] <= 1 for key in ("x", "y"))):
             return saved
@@ -30,16 +30,16 @@ def read_position():
     return None
 
 
-def write_position(position):
+def write_position(position, path=POSITION):
     """Keep geometry independent of the editor's language and clipboard settings."""
     try:
         if position is None:
-            POSITION.unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
             return
-        POSITION.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile("w", dir=POSITION.parent, delete=False) as f:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as f:
             json.dump(position, f)
-        os.replace(f.name, POSITION)
+        os.replace(f.name, path)
     except OSError as exc:
         print(f"Murmur could not save the indicator position: {exc}", file=sys.stderr)
 
@@ -53,24 +53,24 @@ def origin(monitor):
     return [r.x, r.y]
 
 
-def available_space(monitor):
+def available_space(monitor, width=WIDTH, height=HEIGHT):
     r = monitor.get_workarea()
-    return r.x, r.y, max(0, r.width - WIDTH), max(0, r.height - HEIGHT)
+    return r.x, r.y, max(0, r.width - width), max(0, r.height - height)
 
 
-def restored_position(monitors, fallback, saved):
+def restored_position(monitors, fallback, saved, width=WIDTH, height=HEIGHT):
     if saved:
         candidates = [m for m in monitors if monitor_id(m) == saved["monitor"]]
         monitor = next((m for m in candidates if origin(m) == saved["origin"]),
                        candidates[0] if candidates else fallback)
-        x, y, dx, dy = available_space(monitor)
+        x, y, dx, dy = available_space(monitor, width, height)
         return x + round(saved["x"] * dx), y + round(saved["y"] * dy)
-    x, y, dx, dy = available_space(fallback)
+    x, y, dx, dy = available_space(fallback, width, height)
     return x + dx // 2, y + max(0, dy - 78)
 
 
-def saved_position(monitor, left, top):
-    x, y, dx, dy = available_space(monitor)
+def saved_position(monitor, left, top, width=WIDTH, height=HEIGHT):
+    x, y, dx, dy = available_space(monitor, width, height)
     return {"monitor": monitor_id(monitor), "origin": origin(monitor),
             "x": min(1, max(0, (left - x) / max(1, dx))),
             "y": min(1, max(0, (top - y) / max(1, dy)))}
@@ -155,10 +155,13 @@ def paint(cr, busy, elapsed, levels, phase, summary=None, starting=False):
     cr.restore()
 
 
-class Indicator(Gtk.Window):
-    def __init__(self):
+class FloatingWindow(Gtk.Window):
+    """Shared non-focusing popup, drag handling and monitor-relative placement."""
+    def __init__(self, title, width, height, position_path):
         super().__init__(type=Gtk.WindowType.POPUP)
-        self.set_title("Murmur status")
+        self.set_title(title)
+        self.width, self.height = width, height
+        self.position_path = position_path
         self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
         self.set_decorated(False)
         self.set_accept_focus(False)
@@ -172,8 +175,8 @@ class Indicator(Gtk.Window):
         if not visual:
             raise RuntimeError("A transparent display is required")
         self.set_visual(visual)
-        self.set_size_request(WIDTH + PAD*2, HEIGHT + PAD*2)
-        self.saved = read_position()
+        self.set_size_request(width + PAD*2, height + PAD*2)
+        self.saved = read_position(position_path)
         self.drag = None
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
                         Gdk.EventMask.BUTTON1_MOTION_MASK)
@@ -184,17 +187,6 @@ class Indicator(Gtk.Window):
         self.connect("grab-broken-event", self.end_drag)
         self.get_screen().connect("monitors-changed", self.position_on_monitor)
         self.position_on_monitor()
-        self.connect("draw", self.draw_status)
-        self.busy = self.starting = False
-        self.spin_id = self.dismiss_id = 0
-        self.eof = False
-        self.summary = None
-        self.elapsed = 0
-        self.levels = [0.0] * 5
-        self.partial = b""
-        self.animations = self.get_settings().get_property("gtk-enable-animations")
-        GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT,
-                          GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.on_status)
 
     def position_on_monitor(self, *_):
         self.end_drag()
@@ -205,16 +197,16 @@ class Indicator(Gtk.Window):
         pointer = display.get_default_seat().get_pointer()
         _, x, y = pointer.get_position()
         fallback = display.get_monitor_at_point(x, y) or display.get_primary_monitor() or monitors[0]
-        left, top = restored_position(monitors, fallback, self.saved)
+        left, top = restored_position(monitors, fallback, self.saved, self.width, self.height)
         self.move(left - PAD, top - PAD)
 
     def prepare_input(self, *_):
         # The visible pill is the handle. Leave its shadow and corners click-through.
         region = cairo.Region()
-        r = HEIGHT / 2
-        for row in range(HEIGHT):
+        r = self.height / 2
+        for row in range(self.height):
             inset = round(r - math.sqrt(r*r - (row + .5 - r)**2))
-            region.union(cairo.RectangleInt(PAD + inset, PAD + row, WIDTH - 2*inset, 1))
+            region.union(cairo.RectangleInt(PAD + inset, PAD + row, self.width - 2*inset, 1))
         self.input_shape_combine_region(region)
         self.cursor("grab")
 
@@ -227,7 +219,7 @@ class Indicator(Gtk.Window):
             return False
         if event.type == Gdk.EventType.DOUBLE_BUTTON_PRESS:
             self.saved = None
-            write_position(None)
+            write_position(None, self.position_path)
             self.position_on_monitor()
         elif event.type == Gdk.EventType.BUTTON_PRESS:
             self.drag = (event.x_root, event.y_root, event.x, event.y)
@@ -254,8 +246,8 @@ class Indicator(Gtk.Window):
             monitor = self.get_display().get_monitor_at_point(int(event.x_root), int(event.y_root))
             if monitor:
                 self.saved = saved_position(monitor, round(event.x_root-offset_x) + PAD,
-                                            round(event.y_root-offset_y) + PAD)
-                write_position(self.saved)
+                                            round(event.y_root-offset_y) + PAD, self.width, self.height)
+                write_position(self.saved, self.position_path)
         self.position_on_monitor()
         return True
 
@@ -263,6 +255,22 @@ class Indicator(Gtk.Window):
         self.drag = None
         self.cursor("grab")
         return False
+
+
+class Indicator(FloatingWindow):
+    def __init__(self):
+        super().__init__("Murmur status", WIDTH, HEIGHT, POSITION)
+        self.connect("draw", self.draw_status)
+        self.busy = self.starting = False
+        self.spin_id = self.dismiss_id = 0
+        self.eof = False
+        self.summary = None
+        self.elapsed = 0
+        self.levels = [0.0] * 5
+        self.partial = b""
+        self.animations = self.get_settings().get_property("gtk-enable-animations")
+        GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT,
+                          GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.on_status)
 
     def draw_status(self, _, cr):
         phase = time.monotonic() * 7 if self.animations else -1.6

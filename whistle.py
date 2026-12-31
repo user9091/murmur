@@ -55,7 +55,9 @@ class Whistle:
         # Use pauses in files as boundaries for independent passes. If there
         # isn't a pause within 30 seconds, keep the native stream open.
         quiet = 0
-        span = RATE * 4 * (6 if job.path else 2)
+        seconds = 6 if job.path else 2
+        span = RATE * 4 * (1 if job.captions else seconds)
+        last_text, changed = "", 0
 
         def batch(chunk):
             response = self.call(self.batch, chunk, len(chunk)//4, language, keywords, 0)
@@ -63,15 +65,25 @@ class Whistle:
                 committed.append(response["text"].strip())
 
         def push(chunk):
-            nonlocal streaming
+            nonlocal streaming, last_text, changed
             streaming = True
             response = self.call(self.feed, chunk, len(chunk)//4, language, keywords)
+            if job.captions:
+                if job.seconds - changed >= job.caption_pause:
+                    committed.clear()
+                    last_text = ""
+                # Silence can produce an empty response. Leave the last
+                # visible phrase intact until the overlay fades it out.
+                if not response.get("text") and not response.get("pending"):
+                    return
+                del committed[:-12]
             if response.get("text"):
                 committed.append(response["text"].strip())
             partial = response.get("pending", "").strip()
             current = " ".join(committed + [partial]).strip()
-            if current:
+            if current and current != last_text:
                 preview(job.vocab.apply(current))
+                last_text, changed = current, job.seconds
 
         try:
             for block in samples:

@@ -1,6 +1,8 @@
 # Murmur
 
-Murmur turns speech into text on **GNOME Wayland**. Dictate in the editor, transcribe an audio file, or use a global shortcut to paste speech into another app. Choose between [TinyASR](https://github.com/dkaraush/tinyasr) and [Whistle](https://cactuscompute.com/blog/whistle). Both run offline after setup. **You can install Whistle alone** for about 20 MB of model and runtime downloads.
+Murmur turns speech into text on **GNOME Wayland**. Show live subtitles over a video, dictate into another app, or turn a recording into an editable note. [TinyASR](https://github.com/dkaraush/tinyasr) and [Whistle](https://cactuscompute.com/blog/whistle) both run offline after setup. Installing Whistle alone takes about 20 MB of model and runtime downloads.
+
+[Install on Fedora](#quick-start-on-fedora-workstation) · [Use Live Captions](#live-captions-for-videos) · [Customize subtitles](#customize-subtitles) · [Dictate into other apps](#dictate-into-other-apps)
 
 | Choose a model in the header | Dictate with Whistle |
 | --- | --- |
@@ -29,7 +31,7 @@ Start with the desktop and audio tools. Keep your existing FFmpeg installation i
 
 ```sh
 sudo dnf install python3 python3-gobject python3-cairo glib2 gtk4 gtk3 libadwaita \
-  pipewire-utils wl-clipboard libevdev xorg-x11-server-Xwayland
+  pipewire-utils pulseaudio-utils wl-clipboard libevdev xorg-x11-server-Xwayland
 command -v ffmpeg >/dev/null || sudo dnf install ffmpeg-free
 ```
 
@@ -83,7 +85,19 @@ Close the trial window and run the installer from the same directory.
 
 Open **Murmur** from GNOME Activities. Enable the global shortcut from this installed copy so GNOME can still launch it if you move the source folder. No administrator access is needed for the app installation.
 
-### Change an existing installation
+### Update an existing installation
+
+If you still have the Git checkout where you ran `./prepare.sh`, close Murmur and run these commands in that folder. The installer reuses the prepared models.
+
+```sh
+git pull --ff-only
+sudo dnf install pulseaudio-utils
+./install.sh
+```
+
+If you used a ZIP or no longer have the prepared files, follow the [setup steps](#quick-start-on-fedora-workstation) with the latest source. Choose the same model or models to keep using them.
+
+### Change installed models
 
 Close Murmur, update the source and run setup again. For example, to switch from both engines to Whistle only, run the following commands.
 
@@ -93,6 +107,36 @@ Close Murmur, update the source and run setup again. For example, to switch from
 ```
 
 The installer uses the last successful setup choice. It removes unselected model files from the **installed copy** and keeps preferences and optional history. Existing downloads in the source directory remain cached for reuse. You can delete the extracted source folder after installation to reclaim its space if it contains nothing you need. Run `~/.local/share/murmur-dictation/uninstall.sh` to uninstall without that folder.
+
+## Live captions for videos
+
+Use the native GNOME app to follow a video that has no subtitles, including a browser video or local recording. Murmur listens to the **default sound output**, so it works with headphones and needs no browser extension or microphone. It transcribes speech in the original language. Expect a short delay as words are recognized.
+
+![Floating subtitles with a sample sentence and a close button on the right](screenshots/captions-overlay.png)
+
+1. Choose **TinyASR** or **Whistle** in the title bar if both are installed. Select the language spoken in the video at the bottom of the window. Whistle also offers **Auto-detect**.
+2. Click **Live captions** or press **Ctrl+L** in Murmur. When you see **Listening to system audio…**, play the video. You can minimize Murmur and watch in fullscreen.
+3. Drag the subtitles to a comfortable spot. Murmur remembers their position separately from the dictation indicator. Double-click the overlay to reset its position.
+4. Click **×** on the overlay to stop. You can also click **Stop captions**, press **Ctrl+L** in Murmur, or close Murmur.
+
+**What gets captured?** Other apps and notifications playing through the same output can appear in the subtitles. Mute them if you want to hear only the video. Captions stay on your computer and never go into the editor, clipboard or transcription history.
+
+### Customize subtitles
+
+Click the gear and open **Settings → Live Captions**. The preview works without playing audio. Changes apply to the running overlay immediately and are saved for next time. **Reset** restores all four defaults without moving the overlay.
+
+| Setting | What you can change | Default |
+| --- | --- | --- |
+| Font size | Choose 14–48 px | 23 px |
+| Text color | Click the color swatch to open the picker | White (`#FFFFFF`) |
+| Background opacity | Set the panel from transparent (0%) to solid (100%) | 90% |
+| Maximum lines | Keep the latest 1–6 lines of speech visible | 2 lines |
+
+| Captions running | Live Captions settings |
+| --- | --- |
+| ![Murmur showing the Stop captions button and an unchanged draft](screenshots/captions-active.png) | ![Preview of three lines of yellow text over a sunset with the four appearance controls](screenshots/live-captions.png) |
+
+If you change the **model, spoken language or output device**, stop and restart captions to use the new selection.
 
 ## Dictate into other apps
 
@@ -129,6 +173,7 @@ Open Murmur and press **Ctrl+H** or click the clock beside the gear. If history 
 | Action | Keys |
 | --- | --- |
 | Dictate | Ctrl+Space |
+| Start or stop live captions | Ctrl+L |
 | Cancel recording | Esc |
 | Open an audio file | Ctrl+O |
 | Save the editor as text | Ctrl+S |
@@ -139,7 +184,8 @@ Open Murmur and press **Ctrl+H** or click the clock beside the gear. If history 
 
 - **Whistle setup fails** — install `libcxx-static` and `libcxxabi-static` and rerun `./prepare.sh`. If your system has `libc++.a` and `libc++abi.a` outside `/usr/lib64`, set `LIBCXX_DIR` to the directory containing both archives.
 - **Missing language** — check the model menu. Whistle lists its seven supported languages and Auto-detect. Install TinyASR or both models to get the full language and script list.
-- **No sound** — check the input under **GNOME Settings → Sound** and **Murmur → Settings → General**. Wait for the listening indicator. A disconnected selected input must be reselected or changed to the system default.
+- **No captions** — use the native app with XWayland and PipeWire’s PulseAudio service. On Fedora, install `pulseaudio-utils` for the `parec` command. Check **GNOME Settings → Sound → Output**, play a clip with speech through that device and restart captions. The compact listening indicator appears during pauses.
+- **No microphone audio** — check the input under **GNOME Settings → Sound** and **Murmur → Settings → General**. Wait for the listening indicator. A disconnected selected input must be reselected or changed to the system default.
 - **Shortcut does nothing** — launch the installed app, toggle **Global shortcut** off and on, and try an unused key combination. GNOME can reserve system shortcuts.
 - **Hold mode unavailable** — global Hold needs existing permission to query the state of the chosen keys on Linux input devices. Try Tap mode. The installer does not change device permissions.
 - **Text did not appear** — automatic insertion requires access to `/dev/uinput`. Some apps block paste or use different keys. Murmur cannot confirm that the destination accepted the paste. Turn off clipboard restoration to keep future results available for manual paste, or enable history for recovery.
@@ -154,7 +200,7 @@ Closing the editor discards unsaved edits. Optional history contains text, time 
 | Local data | Default location |
 | --- | --- |
 | Installed app | `~/.local/share/murmur-dictation/` |
-| Preferences, vocabulary, shortcut and indicator position | `~/.config/murmur-dictation/` |
+| Preferences, vocabulary, shortcut, caption style and overlay positions | `~/.config/murmur-dictation/` |
 | Optional transcription history | `~/.local/state/murmur-dictation/history.sqlite3` |
 
 To uninstall, clear history first if you want to remove its entries, close Murmur and run `./uninstall.sh` in the source folder. This removes the installed app and its GNOME shortcut. Preferences, history, exported files and the source folder are retained.
@@ -163,13 +209,13 @@ To uninstall, clear history first if you want to remove its entries, close Murmu
 
 Murmur uses the application ID `io.github.user9091.murmur`. The desktop entry and [AppStream metadata](data/io.github.user9091.murmur.metainfo.xml) live in `data/`.
 
-The sandboxed build uses the default audio input, in-window tap or hold controls, the system file chooser and the desktop clipboard. Use **Copy** and paste into another app. The global shortcut, automatic insertion, floating indicator and individual microphone selection are native install features. The sandbox was tested with TinyASR. Whistle currently depends on a [prebuilt Cactus runtime](https://huggingface.co/Cactus-Compute/cactus), which is a limitation under [Flathub’s source build requirements](https://docs.flathub.org/docs/for-app-authors/requirements#building-from-source).
+The sandboxed build uses the default audio input, in-window tap or hold controls, the system file chooser and the desktop clipboard. Use **Copy** and paste into another app. Live captions, the global shortcut, automatic insertion, floating indicator and individual microphone selection are native install features. The sandbox was tested with TinyASR. Whistle currently depends on a [prebuilt Cactus runtime](https://huggingface.co/Cactus-Compute/cactus), which is a limitation under [Flathub’s source build requirements](https://docs.flathub.org/docs/for-app-authors/requirements#building-from-source).
 
 | Editor | Vocabulary | History |
 | --- | --- | --- |
 | ![A note transcribed with TinyASR](screenshots/editor.png) | ![Preferred names and spellings](screenshots/vocabulary.png) | ![Previously saved transcripts](screenshots/recovery.png) |
 
-Run these offline checks from the repository root with Python, AppStream and desktop-file-utils installed.
+Run these offline checks from the repository root with the desktop dependencies, AppStream and desktop-file-utils installed.
 
 ```sh
 python3 -m unittest discover -s tests
