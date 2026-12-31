@@ -2,7 +2,7 @@
 
 Murmur turns speech into text on **GNOME Wayland**. Show live subtitles over a video, dictate into another app, or turn a recording into an editable note. [TinyASR](https://github.com/dkaraush/tinyasr) and [Whistle](https://cactuscompute.com/blog/whistle) both run offline after setup. Installing Whistle alone takes about 20 MB of model and runtime downloads.
 
-[Install on Fedora](#quick-start-on-fedora-workstation) · [Use Live Captions](#live-captions-for-videos) · [Customize subtitles](#customize-subtitles) · [Dictate into other apps](#dictate-into-other-apps)
+[Fedora RPM preview](#fedora-rpm-preview) · [Install from source](#quick-start-on-fedora-workstation) · [Use Live Captions](#live-captions-for-videos) · [Customize subtitles](#customize-subtitles) · [Dictate into other apps](#dictate-into-other-apps)
 
 | Choose a model in the header | Dictate with Whistle |
 | --- | --- |
@@ -20,6 +20,36 @@ If you installed a single model, the title bar shows its name and Murmur uses it
 Murmur remembers the last language you picked for each model. Switching models updates the language list and leaves your draft intact. Microphone, vocabulary, history and clipboard settings are shared.
 
 **To compare models**, install both, choose a shared language and open a short recording with **Ctrl+O**. Switch models, select the same language and open the same file again. Murmur appends the second transcript below the first. The timing below the editor is for the latest transcription.
+
+## Fedora RPM preview
+
+Native RPM packages are built for **Fedora 45, x86-64**. They include the compiled engines and model files, so you do not need Rust, GCC, or a model download during setup. DNF resolves the desktop and audio dependencies.
+
+1. Open the [Fedora RPM build workflow](https://github.com/user9091/murmur/actions/workflows/fedora-rpm.yml), select a successful run, and download the artifacts at the bottom of its summary. Sign in to GitHub if prompted. These are temporary CI artifacts, not yet a published GitHub release.
+2. Extract the downloaded ZIP archives into the same directory.
+
+| Artifact | Approximate size | What's included |
+| --- | ---: | --- |
+| `murmur-fedora45-x86_64` | 17 MB | Murmur with Whistle |
+| `murmur-tinyasr-fedora45-x86_64` | 1.33 GB | Optional TinyASR engine and its supported language models; requires Murmur |
+
+For Whistle only:
+
+```sh
+sudo dnf install ./murmur-1.1.0-1.fc45.x86_64.rpm
+```
+
+For both engines, install both RPMs together:
+
+```sh
+sudo dnf install ./murmur-1.1.0-1.fc45.x86_64.rpm ./murmur-tinyasr-1.1.0-1.fc45.x86_64.rpm
+```
+
+Use the actual filenames from the artifacts if a newer version is available. Close any running Murmur instance, then launch `/usr/bin/murmur` to try the RPM version. The native packages include the live-caption overlay and global dictation features. The build and engine-loading checks passed in a clean Fedora container; interactive GNOME audio and shortcut testing is still in progress.
+
+If you installed Murmur previously from source, the RPM does not overwrite that per-user installation. Its launcher may take precedence in GNOME Activities; use `/usr/bin/murmur` to distinguish the packaged version. Preferences and optional history remain in the same per-user directories.
+
+To remove the RPM version, use `sudo dnf remove murmur` (the optional TinyASR package depends on it). Your per-user settings and history are retained.
 
 ## Quick start on Fedora Workstation
 
@@ -203,7 +233,7 @@ Closing the editor discards unsaved edits. Optional history contains text, time 
 | Preferences, vocabulary, shortcut, caption style and overlay positions | `~/.config/murmur-dictation/` |
 | Optional transcription history | `~/.local/state/murmur-dictation/history.sqlite3` |
 
-To uninstall, clear history first if you want to remove its entries, close Murmur and run `./uninstall.sh` in the source folder. This removes the installed app and its GNOME shortcut. Preferences, history, exported files and the source folder are retained.
+To uninstall a source installation, clear history first if you want to remove its entries, close Murmur and run `./uninstall.sh` in the source folder. For RPM installations, use the [RPM removal instructions](#fedora-rpm-preview). This removes the installed app and its GNOME shortcut. Preferences, history, exported files and the source folder are retained.
 
 ## Desktop integration and testing
 
