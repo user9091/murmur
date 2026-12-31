@@ -1,0 +1,15 @@
+# Local build artifacts and downloaded TinyASR weights
+/.build/
+/models/
+/libtinyasr.so
+/.murmur-install
+__pycache__/
+*.py[cod]
+.venv/
+# Local data and audio
+*.sqlite3*
+*.wav
+*.raw
+preferences.json
+indicator-position.json
+shortcut.json

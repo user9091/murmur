@@ -1,0 +1,378 @@
+{
+  "Afrikaans": [
+    "af",
+    "nl-sv-no-da-is-af.tzf.gz"
+  ],
+  "Albanian": [
+    "sq",
+    "ro-sq.tzf.gz"
+  ],
+  "Amharic": [
+    "am",
+    "am.tzf.gz"
+  ],
+  "Arabic (Algeria)": [
+    "ar-DZ",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Egypt)": [
+    "ar-EG",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Gulf)": [
+    "ar-Gulf",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Iraq)": [
+    "ar-IQ",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Levantine)": [
+    "ar-Levantine",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Libya)": [
+    "ar-LY",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Mauritania)": [
+    "ar-MR",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Morocco)": [
+    "ar-MA",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Standard)": [
+    "ar",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Sudan)": [
+    "ar-SD",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Tunisia)": [
+    "ar-TN",
+    "ar.tzf.gz"
+  ],
+  "Arabic (Yemen)": [
+    "ar-YE",
+    "ar.tzf.gz"
+  ],
+  "Armenian": [
+    "hy",
+    "ka-hy.tzf.gz"
+  ],
+  "Assamese": [
+    "as",
+    "gu-bn-pa-si-or-as.tzf.gz"
+  ],
+  "Azerbaijani": [
+    "az",
+    "tr-az.tzf.gz"
+  ],
+  "Bashkir": [
+    "ba",
+    "tt-ba.tzf.gz"
+  ],
+  "Belarusian": [
+    "be",
+    "be.tzf.gz"
+  ],
+  "Bengali": [
+    "bn",
+    "bn.tzf.gz"
+  ],
+  "Bosnian": [
+    "bs",
+    "bg-sr-hr-bs-sl-mk.tzf.gz"
+  ],
+  "Bulgarian": [
+    "bg",
+    "bg-sr-hr-bs-sl-mk.tzf.gz"
+  ],
+  "Burmese": [
+    "my",
+    "my.tzf.gz"
+  ],
+  "Cantonese": [
+    "yue",
+    "yue.tzf.gz"
+  ],
+  "Chinese (Simplified)": [
+    "zh-Hans",
+    "zh.tzf.gz"
+  ],
+  "Chinese (Traditional)": [
+    "zh-Hant",
+    "zh.tzf.gz"
+  ],
+  "Croatian": [
+    "hr",
+    "bg-sr-hr-bs-sl-mk.tzf.gz"
+  ],
+  "Czech": [
+    "cs",
+    "pl-cs-sk.tzf.gz"
+  ],
+  "Danish": [
+    "da",
+    "nl-sv-no-da-is-af.tzf.gz"
+  ],
+  "Dutch": [
+    "nl",
+    "nl-sv-no-da-is-af.tzf.gz"
+  ],
+  "English": [
+    "en",
+    "en-ru-uk.tzf.gz"
+  ],
+  "Estonian": [
+    "et",
+    "hu-fi-et.tzf.gz"
+  ],
+  "Finnish": [
+    "fi",
+    "hu-fi-et.tzf.gz"
+  ],
+  "French": [
+    "fr",
+    "fr-de.tzf.gz"
+  ],
+  "Georgian": [
+    "ka",
+    "ka-hy.tzf.gz"
+  ],
+  "German": [
+    "de",
+    "fr-de.tzf.gz"
+  ],
+  "Greek": [
+    "el",
+    "el.tzf.gz"
+  ],
+  "Gujarati": [
+    "gu",
+    "gu-bn-pa-si-or-as.tzf.gz"
+  ],
+  "Hebrew": [
+    "he",
+    "he.tzf.gz"
+  ],
+  "Hindi": [
+    "hi",
+    "hi-mr-ur.tzf.gz"
+  ],
+  "Hindi (Devanagari)": [
+    "hi-Deva",
+    "hi-mr-ur.tzf.gz"
+  ],
+  "Hungarian": [
+    "hu",
+    "hu-fi-et.tzf.gz"
+  ],
+  "Icelandic": [
+    "is",
+    "nl-sv-no-da-is-af.tzf.gz"
+  ],
+  "Indonesian": [
+    "id",
+    "id-ms.tzf.gz"
+  ],
+  "Italian": [
+    "it",
+    "en-es-it-pt.tzf.gz"
+  ],
+  "Japanese": [
+    "ja",
+    "ja.tzf.gz"
+  ],
+  "Japanese (Hiragana)": [
+    "ja-Hira",
+    "ja.tzf.gz"
+  ],
+  "Japanese (Katakana)": [
+    "ja-Kana",
+    "ja.tzf.gz"
+  ],
+  "Kannada": [
+    "kn",
+    "ta-te-kn-ml.tzf.gz"
+  ],
+  "Kazakh": [
+    "kk",
+    "kk-ky.tzf.gz"
+  ],
+  "Khmer": [
+    "km",
+    "en-km.tzf.gz"
+  ],
+  "Kyrgyz": [
+    "ky",
+    "kk-ky.tzf.gz"
+  ],
+  "Korean": [
+    "ko",
+    "ko.tzf.gz"
+  ],
+  "Kurdish (Kurmanji)": [
+    "ku-Kurmanji",
+    "ku.tzf.gz"
+  ],
+  "Kurdish (Sorani)": [
+    "ku-Sorani",
+    "ku.tzf.gz"
+  ],
+  "Lao": [
+    "lo",
+    "th-lo.tzf.gz"
+  ],
+  "Latvian": [
+    "lv",
+    "lt-lv.tzf.gz"
+  ],
+  "Lithuanian": [
+    "lt",
+    "lt-lv.tzf.gz"
+  ],
+  "Macedonian": [
+    "mk",
+    "bg-sr-hr-bs-sl-mk.tzf.gz"
+  ],
+  "Malay": [
+    "ms",
+    "id-ms.tzf.gz"
+  ],
+  "Malayalam": [
+    "ml",
+    "ta-te-kn-ml.tzf.gz"
+  ],
+  "Marathi": [
+    "mr",
+    "hi-mr-ur.tzf.gz"
+  ],
+  "Marathi (Devanagari)": [
+    "mr-Deva",
+    "hi-mr-ur.tzf.gz"
+  ],
+  "Mongolian": [
+    "mn",
+    "mn.tzf.gz"
+  ],
+  "Norwegian (Bokmål)": [
+    "no-Bokmål",
+    "nl-sv-no-da-is-af.tzf.gz"
+  ],
+  "Norwegian (Nynorsk)": [
+    "no-Nynorsk",
+    "nl-sv-no-da-is-af.tzf.gz"
+  ],
+  "Odia": [
+    "or",
+    "gu-bn-pa-si-or-as.tzf.gz"
+  ],
+  "Persian": [
+    "fa",
+    "fa.tzf.gz"
+  ],
+  "Polish": [
+    "pl",
+    "pl-cs-sk.tzf.gz"
+  ],
+  "Portuguese": [
+    "pt",
+    "en-es-it-pt.tzf.gz"
+  ],
+  "Punjabi": [
+    "pa",
+    "gu-bn-pa-si-or-as.tzf.gz"
+  ],
+  "Romanian": [
+    "ro",
+    "ro-sq.tzf.gz"
+  ],
+  "Russian": [
+    "ru",
+    "en-ru-uk.tzf.gz"
+  ],
+  "Serbian (Cyrillic)": [
+    "sr",
+    "bg-sr-hr-bs-sl-mk.tzf.gz"
+  ],
+  "Serbian (Latin)": [
+    "sr_latn",
+    "bg-sr-hr-bs-sl-mk.tzf.gz"
+  ],
+  "Sinhala": [
+    "si",
+    "gu-bn-pa-si-or-as.tzf.gz"
+  ],
+  "Slovak": [
+    "sk",
+    "pl-cs-sk.tzf.gz"
+  ],
+  "Slovenian": [
+    "sl",
+    "bg-sr-hr-bs-sl-mk.tzf.gz"
+  ],
+  "Spanish": [
+    "es",
+    "en-es-it-pt.tzf.gz"
+  ],
+  "Swedish": [
+    "sv",
+    "nl-sv-no-da-is-af.tzf.gz"
+  ],
+  "Tajik": [
+    "tg",
+    "tg.tzf.gz"
+  ],
+  "Tamil": [
+    "ta",
+    "ta-te-kn-ml.tzf.gz"
+  ],
+  "Tatar": [
+    "tt",
+    "tt-ba.tzf.gz"
+  ],
+  "Telugu": [
+    "te",
+    "ta-te-kn-ml.tzf.gz"
+  ],
+  "Thai": [
+    "th",
+    "th-lo.tzf.gz"
+  ],
+  "Turkish": [
+    "tr",
+    "tr-az.tzf.gz"
+  ],
+  "Turkmen": [
+    "tk",
+    "tk.tzf.gz"
+  ],
+  "Ukrainian": [
+    "uk",
+    "en-ru-uk.tzf.gz"
+  ],
+  "Urdu": [
+    "ur",
+    "hi-mr-ur.tzf.gz"
+  ],
+  "Uzbek (Cyrillic)": [
+    "uz-Cyrl",
+    "uz.tzf.gz"
+  ],
+  "Uzbek (Latin)": [
+    "uz-Latn",
+    "uz.tzf.gz"
+  ],
+  "Uzbek (Mixed)": [
+    "uz-Latin-Russian",
+    "uz.tzf.gz"
+  ],
+  "Vietnamese": [
+    "vi",
+    "vi.tzf.gz"
+  ]
+}
