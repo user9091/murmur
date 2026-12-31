@@ -38,7 +38,7 @@ model=88cb00eeb8928ddbcd410b491584f938ba030b07
 fetch "$base/cactus/resolve/$runtime/releases/4.2.2/linux-x86_64/libcactus.a" \
     "$build/libcactus.a" 293170536a490f556aceb51834244d88572366236c7bc8554af1523f6a1b9b63
 fetch "$base/whistle/resolve/$model/whistle.cact" \
-    whistle.cact b6e02f048568ac5d01a2042556c658061e699acbc0aa2a1439f52f3d461dffeb
+    whistle.cact "$(awk '{print $1}' whistle.sha256)"
 
 # Keep the private C++ runtime symbols out of the GTK process's global namespace.
 echo '{global: cactus_*; local: *;};' > "$tmp/exports.map"

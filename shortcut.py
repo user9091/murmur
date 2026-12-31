@@ -3,7 +3,7 @@ import json
 import shlex
 from pathlib import Path
 from gi.repository import Gdk, Gio, GLib, Gtk
-from engine import ROOT
+from engine import ROOT, SANDBOXED
 
 SCHEMA = "org.gnome.settings-daemon.plugins.media-keys"
 CUSTOM = SCHEMA + ".custom-keybinding"
@@ -17,6 +17,8 @@ MASK = MODS.CONTROL_MASK | MODS.ALT_MASK | MODS.SUPER_MASK | MODS.SHIFT_MASK
 
 
 def available():
+    if SANDBOXED:
+        return False
     source = Gio.SettingsSchemaSource.get_default()
     return bool(source.lookup(SCHEMA, True) and source.lookup(CUSTOM, True))
 

@@ -16,7 +16,24 @@ import whistle
 
 ROOT = Path(__file__).resolve().parent
 LANGUAGES = json.loads((ROOT / "languages.json").read_text())
-MODELS = ("TinyASR", "Whistle")
+SANDBOXED = Path("/.flatpak-info").exists()
+
+
+def installed_models(root):
+    # Prepared source trees can cache both engines even after a single-engine build.
+    marker = root / ".build" / "selection"
+    selected = marker.read_text().strip() if marker.exists() else "both"
+    available = []
+    if selected in ("tinyasr", "both") and (root / "libtinyasr.so").is_file():
+        files = {"silero_vad.onnx.gz", "tinypar.tpar.gz", *(name for _, name in LANGUAGES.values())}
+        if all((root / "models" / name).is_file() for name in files):
+            available.append("TinyASR")
+    if selected in ("whistle", "both") and (root / "libwhistle.so").is_file() and (root / "whistle.cact").is_file():
+        available.append("Whistle")
+    return tuple(available)
+
+
+MODELS = installed_models(ROOT)
 MODEL_LANGUAGES = {"TinyASR": LANGUAGES, "Whistle": whistle.LANGUAGES}
 RATE = 16000
 BLOCK = 4 * 1024
@@ -108,7 +125,7 @@ def read_model(filename):
 class Engine:
     def __init__(self):
         self.whistle = None
-        self.lib = api()
+        self.lib = None
         self.model = self.filename = None
         self.error = C.create_string_buffer(1024)
 
@@ -123,6 +140,8 @@ class Engine:
             self.model = self.filename = None
 
     def start(self, language, live=True, context=b""):
+        if self.lib is None:
+            self.lib = api()
         code, filename = LANGUAGES[language]
         if filename != self.filename:
             self.close()
@@ -167,8 +186,8 @@ class Transcript:
 
 class Recording:
     """PipeWire produces mono 16 kHz float PCM. Audio is never written to disk."""
-    def __init__(self, language, path=None, microphone="", vocabulary="", model="TinyASR"):
-        self.model = model
+    def __init__(self, language, path=None, microphone="", vocabulary="", model=None):
+        self.model = model or (MODELS[0] if MODELS else None)
         self.language = language
         self.path = path
         self.microphone = microphone
@@ -187,6 +206,9 @@ class Recording:
 
     def command(self):
         if not self.path:
+            if SANDBOXED:
+                return ["parec", "--raw", "--format=float32le", "--channels=1", "--rate=16000",
+                        "--latency-msec=40", "--client-name=Murmur"]
             if self.microphone:
                 if self.microphone not in microphones():
                     raise RuntimeError("Selected microphone disconnected. Choose another in Settings.")
@@ -274,6 +296,8 @@ class Recording:
             yield data[:count * 4]
 
     def run(self, engine, preview):
+        if self.model not in MODELS:
+            raise RuntimeError("Speech model unavailable. Run setup again.")
         started = time.monotonic()
         worker = None
         if self.path:

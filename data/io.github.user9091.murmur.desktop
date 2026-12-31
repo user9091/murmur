@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Murmur
+GenericName=Speech to Text
+Comment=Transcribe speech offline
+Exec=murmur
+Icon=io.github.user9091.murmur
+Terminal=false
+Categories=AudioVideo;Audio;GTK;
+Keywords=Voice;Speech;Transcription;Dictation;Microphone;
+StartupNotify=true
+StartupWMClass=io.github.user9091.murmur

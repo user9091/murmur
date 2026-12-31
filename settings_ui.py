@@ -57,16 +57,27 @@ class Settings(Adw.PreferencesWindow):
         audio.add(self.microphone)
         self.model = Adw.ComboRow(title="Speech model", model=self.main.model.get_model())
         self.main.model.bind_property("selected", self.model, "selected", BIND)
-        audio.add(self.model)
+        self.model.set_sensitive(len(engine.MODELS) > 1)
+        if len(engine.MODELS) > 1:
+            audio.add(self.model)
+        else:
+            installed = Adw.ActionRow(title="Speech model")
+            installed.add_suffix(Gtk.Label(label=engine.MODELS[0]))
+            audio.add(installed)
         self.language = Adw.ComboRow(title="Spoken language", enable_search=True)
         self.main.lang.bind_property("model", self.language, "model", GObject.BindingFlags.SYNC_CREATE)
         self.main.lang.bind_property("selected", self.language, "selected", BIND)
         audio.add(self.language)
         self.device_note = audio
+        if engine.SANDBOXED:
+            self.refresh.set_visible(False)
+            self.microphone.set_visible(False)
+            audio.set_description("Choose your default microphone in system sound settings.")
 
         output = group(self.general, "Clipboard and history")
         self.preserve = self.switch(output, "preserve", "Restore after automatic paste",
                                     "Put the previous clipboard item back after dictating in another app.")
+        self.preserve.set_visible(not engine.SANDBOXED)
         auto = Adw.SwitchRow(title="Auto-copy in Murmur", subtitle="Copy each new passage from the editor.")
         self.main.auto.bind_property("active", auto, "active", BIND)
         output.add(auto)
@@ -78,6 +89,8 @@ class Settings(Adw.PreferencesWindow):
                                  "Show audio length, processing time and word count after each dictation.")
 
     def refresh_sources(self):
+        if engine.SANDBOXED:
+            return
         self.refresh.set_sensitive(False)
         def load():
             try:
@@ -123,6 +136,7 @@ class Settings(Adw.PreferencesWindow):
         edit.add_suffix(main.edit_key)
         edit.set_activatable_widget(main.edit_key)
         global_keys.add(edit)
+        global_keys.set_visible(not engine.SANDBOXED)
         mode = group(self.shortcuts, "Recording mode")
         container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=4)
         container.append(main.selector)

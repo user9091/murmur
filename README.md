@@ -1,6 +1,6 @@
 # Murmur
 
-Murmur turns speech into text on **GNOME Wayland**. Dictate in the editor, transcribe an audio file, or use a global shortcut to paste speech into another app. Choose between [TinyASR](https://github.com/dkaraush/tinyasr) and [Whistle](https://cactuscompute.com/blog/whistle). Both run offline after setup.
+Murmur turns speech into text on **GNOME Wayland**. Dictate in the editor, transcribe an audio file, or use a global shortcut to paste speech into another app. Choose between [TinyASR](https://github.com/dkaraush/tinyasr) and [Whistle](https://cactuscompute.com/blog/whistle). Both run offline after setup. **You can install Whistle alone** for about 20 MB of model and runtime downloads.
 
 | Choose a model in the header | Dictate with Whistle |
 | --- | --- |
@@ -8,50 +8,68 @@ Murmur turns speech into text on **GNOME Wayland**. Dictate in the editor, trans
 
 ## Choose a speech model
 
-Open the menu beside **Murmur** in the title bar, or go to **Settings → General → Speech model**. Pick a model before recording or opening a file. The global shortcut uses the same selection, even when the editor is closed.
+If you installed a single model, the title bar shows its name and Murmur uses it automatically. With both installed, open the menu beside **Murmur** in the title bar, or go to **Settings → General → Speech model**. Pick a model before recording or opening a file. The global shortcut uses the same selection, even when the editor is closed.
 
 | Model | Language options | When to choose it |
 | --- | --- | --- |
-| **TinyASR** (default) | 94 language, dialect and script choices | Pick a specific language or script from the searchable list. |
+| **TinyASR** (default with both) | 94 language, dialect and script choices | Pick a specific language or script from the searchable list. |
 | **Whistle** | Dutch, English, French, German, Italian, Polish and Spanish | Choose **Auto-detect** to identify one of these seven languages, or select the language yourself. |
 
 Murmur remembers the last language you picked for each model. Switching models updates the language list and leaves your draft intact. Microphone, vocabulary, history and clipboard settings are shared.
 
-**Compare the two models** by choosing a language both support and opening a short recording with **Ctrl+O**. Switch models, select the same language and open the same file again. Murmur appends the second transcript below the first. The timing below the editor is for the latest transcription.
+**To compare models**, install both, choose a shared language and open a short recording with **Ctrl+O**. Switch models, select the same language and open the same file again. Murmur appends the second transcript below the first. The timing below the editor is for the latest transcription.
 
 ## Quick start on Fedora Workstation
 
-Murmur targets x86-64 Linux with GNOME, Wayland and PipeWire. These instructions were tested on Fedora Workstation. Use a recent Rust toolchain supporting the 2024 edition. Initial setup downloads about 1.3 GB of TinyASR models, the 16.9 MB Whistle model and the Cactus runtime. Allow about 6 GB of free space for the checkout, build cache and installed copy.
+These steps are for the native app on x86-64 Fedora Workstation with GNOME, Wayland and PipeWire. The app is in development and is not yet listed on Flathub.
 
 ### 1. Install dependencies
 
-Run this in a terminal on Fedora. If you already have a working FFmpeg installation, keep it.
+Start with the desktop and audio tools. Keep your existing FFmpeg installation if you have one.
 
 ```sh
-sudo dnf install git curl cargo rust gcc libcxx-static libcxxabi-static \
-  python3 python3-gobject python3-cairo \
-  glib2 gtk4 gtk3 libadwaita pipewire-utils wl-clipboard libevdev \
-  xorg-x11-server-Xwayland
+sudo dnf install python3 python3-gobject python3-cairo glib2 gtk4 gtk3 libadwaita \
+  pipewire-utils wl-clipboard libevdev xorg-x11-server-Xwayland
 command -v ffmpeg >/dev/null || sudo dnf install ffmpeg-free
 ```
 
+Install the build tools for the models you want. Run both commands if you want both models.
+
+| Model | Fedora command | Download during setup |
+| --- | --- | --- |
+| Whistle | `sudo dnf install curl gcc libcxx-static libcxxabi-static` | 16.9 MB of weights and a 3.5 MB Cactus runtime |
+| TinyASR | `sudo dnf install git cargo rust gcc` | About 1.3 GB of model files plus engine source |
+
+Whistle alone requires no Rust toolchain. TinyASR uses Rust with support for the 2024 edition. If installing TinyASR, allow about 6 GB of space for the checkout, build cache and installed copy.
+
 ### 2. Get the source
 
-Choose **Code → Download ZIP** on GitHub, extract the archive and open a terminal in the folder containing `prepare.sh`. Alternatively, clone the repository using its **Code → HTTPS** URL and enter the project directory.
-
-### 3. Build and try it
-
-Run the following commands as your normal desktop user. The first one makes the scripts executable if you downloaded a ZIP.
+Download the [source ZIP](https://github.com/user9091/murmur/archive/refs/heads/main.zip), extract it, and open a terminal in the folder containing `prepare.sh`. If you have Git, you can also run the following commands.
 
 ```sh
-chmod +x prepare.sh murmur.py install.sh uninstall.sh
+git clone https://github.com/user9091/murmur.git
+cd murmur
+```
+
+### 3. Choose and try a model
+
+Run as your normal desktop user. The first command also makes the scripts executable after extracting a ZIP.
+
+```sh
+chmod +x *.sh murmur.py
 ./prepare.sh
 ./murmur.py
 ```
 
-The setup script checks the SHA-256 digests of the Whistle weights and Cactus runtime archive before linking `libwhistle.so` locally. It also compiles the pinned TinyASR source with Cargo and verifies its 39 files against `models.sha256`. Downloaded models and generated libraries stay out of Git.
+Choose **1** for Whistle, **2** for TinyASR, or **3** for both. Only the selected engines and models are fetched. Setup checks SHA-256 hashes before using the downloaded model files and Cactus runtime.
 
-**Updating an existing TinyASR install?** Close Murmur, install the new dependencies above, update the source and run `./prepare.sh` followed by `./install.sh`. The setup script reuses verified model files. Your preferences and history are preserved.
+To skip the menu, run one of the following commands in place of `./prepare.sh`.
+
+```sh
+./prepare.sh whistle
+./prepare.sh tinyasr
+./prepare.sh both
+```
 
 In Murmur, select your spoken language. Click the microphone, wait for **Listening**, say a sentence and click again. Your words appear in the editor. Click **Copy** for the whole transcript, or press **Ctrl+S** to save a text file.
 
@@ -64,6 +82,17 @@ Close the trial window and run the installer from the same directory.
 ```
 
 Open **Murmur** from GNOME Activities. Enable the global shortcut from this installed copy so GNOME can still launch it if you move the source folder. No administrator access is needed for the app installation.
+
+### Change an existing installation
+
+Close Murmur, update the source and run setup again. For example, to switch from both engines to Whistle only, run the following commands.
+
+```sh
+./prepare.sh whistle
+./install.sh
+```
+
+The installer uses the last successful setup choice. It removes unselected model files from the **installed copy** and keeps preferences and optional history. Existing downloads in the source directory remain cached for reuse. You can delete the extracted source folder after installation to reclaim its space if it contains nothing you need. Run `~/.local/share/murmur-dictation/uninstall.sh` to uninstall without that folder.
 
 ## Dictate into other apps
 
@@ -109,7 +138,7 @@ Open Murmur and press **Ctrl+H** or click the clock beside the gear. If history 
 ## Troubleshooting
 
 - **Whistle setup fails** — install `libcxx-static` and `libcxxabi-static` and rerun `./prepare.sh`. If your system has `libc++.a` and `libc++abi.a` outside `/usr/lib64`, set `LIBCXX_DIR` to the directory containing both archives.
-- **Missing language** — check the model menu. Whistle lists its seven supported languages and Auto-detect. Switch to TinyASR to see the full language and script list.
+- **Missing language** — check the model menu. Whistle lists its seven supported languages and Auto-detect. Install TinyASR or both models to get the full language and script list.
 - **No sound** — check the input under **GNOME Settings → Sound** and **Murmur → Settings → General**. Wait for the listening indicator. A disconnected selected input must be reselected or changed to the system default.
 - **Shortcut does nothing** — launch the installed app, toggle **Global shortcut** off and on, and try an unused key combination. GNOME can reserve system shortcuts.
 - **Hold mode unavailable** — global Hold needs existing permission to query the state of the chosen keys on Linux input devices. Try Tap mode. The installer does not change device permissions.
@@ -130,9 +159,33 @@ Closing the editor discards unsaved edits. Optional history contains text, time 
 
 To uninstall, clear history first if you want to remove its entries, close Murmur and run `./uninstall.sh` in the source folder. This removes the installed app and its GNOME shortcut. Preferences, history, exported files and the source folder are retained.
 
+## Desktop integration and testing
+
+Murmur uses the application ID `io.github.user9091.murmur`. The desktop entry and [AppStream metadata](data/io.github.user9091.murmur.metainfo.xml) live in `data/`.
+
+The sandboxed build uses the default audio input, in-window tap or hold controls, the system file chooser and the desktop clipboard. Use **Copy** and paste into another app. The global shortcut, automatic insertion, floating indicator and individual microphone selection are native install features. The sandbox was tested with TinyASR. Whistle currently depends on a [prebuilt Cactus runtime](https://huggingface.co/Cactus-Compute/cactus), which is a limitation under [Flathub’s source build requirements](https://docs.flathub.org/docs/for-app-authors/requirements#building-from-source).
+
+| Editor | Vocabulary | History |
+| --- | --- | --- |
+| ![A note transcribed with TinyASR](screenshots/editor.png) | ![Preferred names and spellings](screenshots/vocabulary.png) | ![Previously saved transcripts](screenshots/recovery.png) |
+
+Run these offline checks from the repository root with Python, AppStream and desktop-file-utils installed.
+
+```sh
+python3 -m unittest discover -s tests
+desktop-file-validate data/*.desktop
+appstreamcli validate --pedantic --no-net data/*.metainfo.xml
+```
+
+For distribution packaging, `bash build-tinyasr.sh /path/to/tinyasr` compiles a local checkout of the pinned TinyASR revision offline. Supply its original `models/` directory alongside `libtinyasr.so`. The installer supports a staged installation with `DESTDIR`, `--prefix` and an explicit model choice. It checks the weights and installs the ready-built files without downloading or configuring desktop shortcuts.
+
+## License
+
+Murmur’s code is licensed under the [Apache License 2.0](LICENSE). The AppStream metadata is dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
 ## Third-party licenses and attribution
 
-These licenses cover the named third-party components. The installer copies the license texts into the app’s `licenses/` directory.
+These licenses cover the named third-party components. The installer copies the applicable license texts into the app’s `licenses/` directory.
 
 | Component | Source and use in Murmur | License |
 | --- | --- | --- |

@@ -49,12 +49,13 @@ window.murmur.dark {background: #1c1b23; color: #f6f4ff;}
 .history-source {color: #6745c8;}
 .dark .history-source {color: #bda7ff;}
 
-.murmur .model-picker > button {
+.murmur .model-badge {padding: 6px 12px;}
+.murmur .model-badge, .murmur .model-picker > button {
     background: rgba(126, 92, 235, .12);
     color: #6040ba;
     border-radius: 10px;
     font-weight: 650;
     margin-left: 8px;
 }
-.murmur.dark .model-picker > button {color: #d0beff;}
+.murmur.dark .model-badge, .murmur.dark .model-picker > button {color: #d0beff;}
 .murmur .model-picker > button:hover {background: rgba(126, 92, 235, .23);}

@@ -4,7 +4,7 @@ import os
 import subprocess
 import sys
 
-APP_ID = "local.murmur.Dictation"
+APP_ID = "io.github.user9091.murmur"
 
 
 def forward_shortcut():
@@ -12,7 +12,7 @@ def forward_shortcut():
     try:
         reply = subprocess.run(
             ["gdbus", "call", "--session", "--dest", APP_ID, "--object-path",
-             "/local/murmur/Dictation", "--method", "org.gtk.Actions.Activate",
+             "/" + APP_ID.replace(".", "/"), "--method", "org.gtk.Actions.Activate",
              "global-shortcut", "[]", "{}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return reply.returncode == 0
     except OSError:
@@ -36,7 +36,7 @@ def launch_indicator():
 # On a cold launch, give immediate startup feedback while GTK 4 loads.
 # "Listening" is sent only after shortcut validation and the first audio block.
 early_indicator = None
-if __name__ == "__main__" and sys.argv[1:] == ["--toggle"]:
+if __name__ == "__main__" and sys.argv[1:] == ["--toggle"] and not os.path.exists("/.flatpak-info"):
     if forward_shortcut():
         sys.exit(0)
     early_indicator = launch_indicator()
@@ -58,7 +58,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from engine import Engine, Recording, ROOT, LANGUAGES, MODELS, MODEL_LANGUAGES
+from engine import SANDBOXED, Engine, Recording, ROOT, LANGUAGES, MODELS, MODEL_LANGUAGES
 import shortcut
 import hold
 import insertion
@@ -97,7 +97,7 @@ def button(name, tip, clicked):
 
 
 def read_prefs():
-    prefs = {"model": "TinyASR", "whistle_language": "", "language": "English", "copy": True, "mic": "", "mic_name": "",
+    prefs = {"model": MODELS[0], "whistle_language": "", "language": "English", "copy": True, "mic": "", "mic_name": "",
              "terms": "", "use_terms": True, "preserve": True, "stats": True, "history": False}
     try:
         data = json.loads(CONFIG.read_text())
@@ -110,7 +110,7 @@ def read_prefs():
     if prefs["language"] not in LANGUAGES:
         prefs["language"] = "English"
     if prefs["model"] not in MODELS:
-        prefs["model"] = "TinyASR"
+        prefs["model"] = MODELS[0]
     if prefs["whistle_language"] not in MODEL_LANGUAGES["Whistle"]:
         previous = prefs["language"]
         prefs["whistle_language"] = (previous if previous in MODEL_LANGUAGES["Whistle"]
@@ -144,7 +144,8 @@ class Window(Adw.ApplicationWindow):
         self.local_source = None
         self.tip_keys = Gtk.ShortcutLabel(halign=Gtk.Align.END, valign=CENTER)
         self.tip_text = label("", "tip-text", xalign=0, wrap=True, max_width_chars=52)
-        tip_heading = box(icon("input-keyboard"), label("Dictate in other apps", "heading",
+        tip_title = "Use text in other apps" if SANDBOXED else "Dictate in other apps"
+        tip_heading = box(icon("input-keyboard"), label(tip_title, "heading",
                           xalign=0, hexpand=True), self.tip_keys)
         tip = box(tip_heading, self.tip_text, vertical=True, gap=6, margin_bottom=17)
         tip.add_css_class("dictation-tip")
@@ -211,7 +212,12 @@ class Window(Adw.ApplicationWindow):
         self.model.update_property([Gtk.AccessibleProperty.LABEL], ["Speech model"])
         self.model.add_css_class("model-picker")
         self.model.connect("notify::selected", self.choose_model)
-        bar.pack_start(self.model)
+        if len(MODELS) > 1:
+            bar.pack_start(self.model)
+        else:
+            badge = label(MODELS[0], "model-badge", valign=CENTER)
+            badge.set_tooltip_text("Installed speech model")
+            bar.pack_start(badge)
         self.open_button = button("document-open", "Transcribe an audio file  (Ctrl+O)", self.open_audio)
         self.settings_window = None
         self.history_window = None
@@ -268,7 +274,9 @@ class Window(Adw.ApplicationWindow):
     def update_tip(self):
         enabled = bool(shortcut.active())
         self.tip_keys.set_visible(enabled)
-        if not enabled:
+        if SANDBOXED:
+            tip = "Click Copy, then press Ctrl+V in a document, message or other text field."
+        elif not enabled:
             tip = "Enable Global shortcut in Settings to paste what you say into text fields in other apps."
         elif self.hold_mode:
             tip = "Click any text field. Hold the shortcut while you speak, then release it to paste your words."
@@ -287,9 +295,11 @@ class Window(Adw.ApplicationWindow):
 
     def describe_mode(self):
         self.update_tip()
-        self.explanation.set_label(
-            "Hold the shortcut while speaking. Release to finish." if self.hold_mode
-            else "Press once to start and again to finish.")
+        if self.hold_mode:
+            control = "Ctrl+Space or the microphone button" if SANDBOXED else "the shortcut"
+            self.explanation.set_label(f"Hold {control} while speaking. Release to finish.")
+        else:
+            self.explanation.set_label("Press once to start and again to finish.")
 
     def choose_mode(self, button):
         value = button.get_active()
@@ -584,8 +594,9 @@ class Window(Adw.ApplicationWindow):
     def mode(self, state):
         idle = state == "idle"
         waiting = state == "finishing"
-        for b in (self.open_button, self.model, self.lang, self.gear, self.history_button):
+        for b in (self.open_button, self.lang, self.gear, self.history_button):
             b.set_sensitive(idle)
+        self.model.set_sensitive(idle and len(MODELS) > 1)
         self.editor.set_editable(idle)
         self.editor.set_cursor_visible(idle)
         self.updated()
@@ -742,13 +753,15 @@ class Murmur(Adw.Application):
     def do_command_line(self, cmd):
         args = cmd.get_arguments()[1:]
         self.ensure_window()
-        if args == ["--toggle"]:
+        if args == ["--toggle"] and not SANDBOXED:
             self.handle_shortcut()
         else:
             self.activate()
         return 0
 
     def handle_shortcut(self):
+        if SANDBOXED:
+            return
         self.ensure_window()
         if (not self.window.recording_keys and not self.window.settings_active()
                 and not (self.window.history_window and self.window.history_window.is_active())):
@@ -846,7 +859,7 @@ class Murmur(Adw.Application):
     def copy_text(self, content):
         if not content:
             return False
-        if "Wayland" in Gdk.Display.get_default().__class__.__name__:
+        if not SANDBOXED and "Wayland" in Gdk.Display.get_default().__class__.__name__:
             # A separate selection owner keeps the clipboard available after exit.
             try:
                 subprocess.run(["wl-copy", "--type", "text/plain;charset=utf-8"], input=content.encode(),
@@ -1096,6 +1109,8 @@ class Murmur(Adw.Application):
 
 
 if __name__ == "__main__":
+    if not MODELS:
+        sys.exit("No complete speech model found. Run ./prepare.sh to choose Whistle, TinyASR or both.")
     GLib.set_prgname(APP_ID)
     GLib.set_application_name("Murmur")
     sys.exit(Murmur().run(sys.argv))

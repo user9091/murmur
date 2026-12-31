@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.user9091.murmur</id>
+  <name>Murmur</name>
+  <summary>Transcribe speech offline</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="io.github.user9091">
+    <name>Murmur Contributors</name>
+  </developer>
+  <description>
+    <p>Turn speech into editable text on your computer. Speak into your microphone
+    or open an audio recording, then copy the transcript or save it as a text file.
+    Your audio stays on your device.</p>
+    <p>Choose a spoken language and add names or phrases to your vocabulary.
+    Check how long a recording took to transcribe. If you enable local history,
+    you can search and recover your last 50 transcripts.</p>
+  </description>
+  <launchable type="desktop-id">io.github.user9091.murmur.desktop</launchable>
+  <provides>
+    <binary>murmur</binary>
+  </provides>
+  <url type="homepage">https://github.com/user9091/murmur</url>
+  <url type="bugtracker">https://github.com/user9091/murmur/issues</url>
+  <url type="vcs-browser">https://github.com/user9091/murmur</url>
+  <url type="help">https://github.com/user9091/murmur#troubleshooting</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#dcd4ff</color>
+    <color type="primary" scheme_preference="dark">#352769</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Edit a dictated note and check the transcription time</caption>
+      <image type="source">https://raw.githubusercontent.com/user9091/murmur/main/screenshots/editor.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Teach Murmur how to spell names and expand phrases</caption>
+      <image type="source">https://raw.githubusercontent.com/user9091/murmur/main/screenshots/vocabulary.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Find a previous transcript in your local history</caption>
+      <image type="source">https://raw.githubusercontent.com/user9091/murmur/main/screenshots/recovery.png</image>
+    </screenshot>
+  </screenshots>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <releases>
+    <release version="1.1.0" type="development" date="2026-12-31">
+      <description>
+        <p>Install just the speech engine you need. Murmur remembers the language
+        for each installed engine and keeps your draft when you switch.</p>
+      </description>
+    </release>
+  </releases>
+</component>
