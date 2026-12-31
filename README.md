@@ -45,7 +45,7 @@ For both engines, install both RPMs together:
 sudo dnf install ./murmur-1.1.0-1.fc45.x86_64.rpm ./murmur-tinyasr-1.1.0-1.fc45.x86_64.rpm
 ```
 
-Use the actual filenames from the artifacts if a newer version is available. Close any running Murmur instance, then launch `/usr/bin/murmur` to try the RPM version. The native packages include the live-caption overlay and global dictation features. The build and engine-loading checks passed in a clean Fedora container; interactive GNOME audio and shortcut testing is still in progress.
+Use the actual filenames from the artifacts if a newer version is available. Close any running Murmur instance, then launch `/usr/bin/murmur` to try the RPM version. The native packages include the live-caption overlay and global dictation features. The build and engine-loading checks passed in a clean Fedora container; interactive GNOME audio and shortcut behavior has not yet been verified in the packaged build.
 
 If you installed Murmur previously from source, the RPM does not overwrite that per-user installation. Its launcher may take precedence in GNOME Activities; use `/usr/bin/murmur` to distinguish the packaged version. Preferences and optional history remain in the same per-user directories.
 
