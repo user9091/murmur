@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch the pinned TinyASR source and compressed weights and build its C API.
+# Prepare the two offline speech engines and their models.
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 revision=c2e03f26442ab2e4b9e14c3919a85eede2f86d84
@@ -7,6 +7,7 @@ src=.build/tinyasr
 for cmd in git cargo rustc sha256sum; do
     command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }
 done
+bash ./prepare-whistle.sh
 if [[ ! -d "$src/.git" ]]; then
     git init -q "$src"
     git -C "$src" remote add origin https://github.com/dkaraush/tinyasr.git
@@ -33,4 +34,4 @@ if ! sha256sum --check --status models.sha256 2>/dev/null; then
     done
 fi
 sha256sum --check --quiet models.sha256
-echo "TinyASR is ready. Start Murmur with ./murmur.py or install it with ./install.sh"
+echo "TinyASR and Whistle are ready. Start Murmur with ./murmur.py or install it with ./install.sh"

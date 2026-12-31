@@ -1,7 +1,9 @@
-# Local build artifacts and downloaded TinyASR weights
+# Local build artifacts and downloaded speech models
 /.build/
 /models/
 /libtinyasr.so
+/libwhistle.so
+/whistle.cact
 /.murmur-install
 __pycache__/
 *.py[cod]

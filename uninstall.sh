@@ -19,9 +19,9 @@ if shortcut.available():
         shortcut.set_active(False)
 PY
 rm -f -- "$data/applications/$id.desktop" "$data/icons/hicolor/scalable/apps/$id.svg"
-rm -f -- models/*.tzf.gz models/tinypar.tpar.gz models/silero_vad.onnx.gz licenses/{TinyASR,Silero-VAD}
-rm -f -- libtinyasr.so engine.py murmur.py shortcut.py hold.py settings_ui.py history.py clipboard.py insertion.py indicator.py Murmur.svg style.css languages.json README.md .murmur-install uninstall.sh
-rm -f -- screenshots/{general,history,indicator,main,shortcuts,vocab}.png
+rm -f -- models/*.tzf.gz models/tinypar.tpar.gz models/silero_vad.onnx.gz licenses/{TinyASR,Silero-VAD,Cactus-Whistle,LLVM}
+rm -f -- libtinyasr.so libwhistle.so whistle.cact whistle.py engine.py murmur.py shortcut.py hold.py settings_ui.py history.py clipboard.py insertion.py indicator.py Murmur.svg style.css languages.json README.md .murmur-install uninstall.sh
+rm -f -- screenshots/{general,history,indicator,main,shortcuts,vocab,whistle}.png
 rmdir screenshots 2>/dev/null || true
 rmdir models licenses || true
 cd "$data"

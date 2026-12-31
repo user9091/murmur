@@ -11,18 +11,18 @@ if [[ -e "$app" && ! -f "$app/.murmur-install" ]]; then
   echo "The destination $app already exists and is not a Murmur installation." >&2
   exit 1
 fi
-if [[ ! -f libtinyasr.so || ! -d models ]]; then
-  echo "Run ./prepare.sh first to build TinyASR and fetch the language models." >&2
+if [[ ! -f libtinyasr.so || ! -d models || ! -f libwhistle.so || ! -f whistle.cact ]]; then
+  echo "Run ./prepare.sh first to set up TinyASR and Whistle." >&2
   exit 1
 fi
 for cmd in gdbus pw-record pw-dump wl-copy wl-paste ffmpeg; do
   command -v "$cmd" >/dev/null || { echo "Missing program $cmd" >&2; exit 1; }
 done
-/usr/bin/python3 -B -c 'import murmur; murmur.Engine().close()'
+/usr/bin/python3 -B -c 'import murmur, whistle; murmur.Engine().close(); whistle.Whistle()'
 mkdir -p "$data/applications" "$icons" "$app"
 touch "$app/.murmur-install"
 if [[ ! . -ef "$app" ]]; then
-  cp -r --reflink=auto models licenses screenshots libtinyasr.so engine.py murmur.py shortcut.py hold.py settings_ui.py history.py clipboard.py insertion.py indicator.py Murmur.svg style.css languages.json README.md uninstall.sh "$app/"
+  cp -r --reflink=auto models licenses screenshots libtinyasr.so libwhistle.so whistle.cact whistle.py engine.py murmur.py shortcut.py hold.py settings_ui.py history.py clipboard.py insertion.py indicator.py Murmur.svg style.css languages.json README.md uninstall.sh "$app/"
 fi
 install -m 644 Murmur.svg "$icons/$id.svg"
 cat >"$launcher" <<EOF

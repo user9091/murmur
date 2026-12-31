@@ -25,7 +25,7 @@ def page(title, icon):
 class Settings(Adw.PreferencesWindow):
     def __init__(self, main):
         super().__init__(title="Murmur Settings", transient_for=main, modal=True,
-                         default_width=540, default_height=614, search_enabled=False,
+                         default_width=540, default_height=670, search_enabled=False,
                          hide_on_close=True)
         self.main = main
         self.add_css_class("murmur-settings")
@@ -55,10 +55,13 @@ class Settings(Adw.PreferencesWindow):
         self.microphone = Adw.ComboRow(title="Microphone", use_subtitle=True, use_markup=False)
         self.microphone.connect("notify::selected", self.select_source)
         audio.add(self.microphone)
-        language = Adw.ComboRow(title="Spoken language", enable_search=True,
-                                model=Gtk.StringList.new(self.main.names))
-        self.main.lang.bind_property("selected", language, "selected", BIND)
-        audio.add(language)
+        self.model = Adw.ComboRow(title="Speech model", model=self.main.model.get_model())
+        self.main.model.bind_property("selected", self.model, "selected", BIND)
+        audio.add(self.model)
+        self.language = Adw.ComboRow(title="Spoken language", enable_search=True)
+        self.main.lang.bind_property("model", self.language, "model", GObject.BindingFlags.SYNC_CREATE)
+        self.main.lang.bind_property("selected", self.language, "selected", BIND)
+        audio.add(self.language)
         self.device_note = audio
 
         output = group(self.general, "Clipboard and history")
@@ -166,7 +169,7 @@ class Settings(Adw.PreferencesWindow):
         self.buffer.connect("changed", self.edit_terms)
         self.edit_terms()
         group(self.vocabulary, "How it works",
-              "The first 32 terms guide TinyASR. All entries apply to matching text. "
+              "The first 32 terms guide the selected model. All entries apply to matching text. "
               "Changes are saved on this computer and take effect with the next recording.")
 
     def edit_terms(self, *_):

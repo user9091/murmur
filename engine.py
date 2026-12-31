@@ -1,4 +1,4 @@
-"""TinyASR v10, with a single worker owning each model and its sessions."""
+"""TinyASR and Whistle share a buffered microphone and file decoder."""
 import ctypes as C
 import gzip
 import json
@@ -12,8 +12,12 @@ import subprocess
 import threading
 import time
 
+import whistle
+
 ROOT = Path(__file__).resolve().parent
 LANGUAGES = json.loads((ROOT / "languages.json").read_text())
+MODELS = ("TinyASR", "Whistle")
+MODEL_LANGUAGES = {"TinyASR": LANGUAGES, "Whistle": whistle.LANGUAGES}
 RATE = 16000
 BLOCK = 4 * 1024
 MIC = ["pw-record", "--raw", "--rate=16000", "--channels=1", "--format=f32",
@@ -103,6 +107,7 @@ def read_model(filename):
 
 class Engine:
     def __init__(self):
+        self.whistle = None
         self.lib = api()
         self.model = self.filename = None
         self.error = C.create_string_buffer(1024)
@@ -162,7 +167,8 @@ class Transcript:
 
 class Recording:
     """PipeWire produces mono 16 kHz float PCM. Audio is never written to disk."""
-    def __init__(self, language, path=None, microphone="", vocabulary=""):
+    def __init__(self, language, path=None, microphone="", vocabulary="", model="TinyASR"):
+        self.model = model
         self.language = language
         self.path = path
         self.microphone = microphone
@@ -223,7 +229,7 @@ class Recording:
 
     def capture(self, audio):
         # Drain PipeWire independently of model decompression. Its small stdout
-        # pipe otherwise fills while TinyASR loads and can drop the first words.
+        # pipe otherwise fills while the model loads and can drop the first words.
         try:
             for block in self.blocks():
                 audio.put_nowait(block)
@@ -253,9 +259,23 @@ class Recording:
         if self.capture_error:
             raise self.capture_error
 
+    def samples(self, blocks):
+        pending = b""
+        for block in blocks:
+            data = pending + block
+            count = len(data) // 4
+            pending = data[count * 4:]
+            if not count:
+                continue
+            self.seconds += count / RATE
+            pcm = memoryview(data)[:count * 4].cast("f")
+            rms = math.sqrt(sum(x*x for x in pcm) / count)
+            self.level = min(1.0, math.sqrt(rms * 5))
+            yield data[:count * 4]
+
     def run(self, engine, preview):
         started = time.monotonic()
-        session = worker = None
+        worker = None
         if self.path:
             blocks = self.blocks()
         else:
@@ -266,22 +286,34 @@ class Recording:
             worker.start()
             blocks = self.live_blocks(audio)
         try:
+            samples = self.samples(blocks)
+            if self.model == "Whistle":
+                if not engine.whistle:
+                    engine.whistle = whistle.Whistle()
+                text = engine.whistle.transcribe(self, samples, preview)
+            else:
+                text = self.tinyasr(engine, samples, preview)
+            result = "" if self.cancel.is_set() else self.vocab.apply(text)
+            self.elapsed = time.monotonic() - (self.stopped_at or started)
+            self.word_count = len(re.findall(r"\w+(?:['’.-]\w+)*", result))
+            return result
+        finally:
+            blocks.close()
+            if worker:
+                if not self.capture_done.is_set():
+                    self.stop.set()
+                worker.join()
+
+    def tinyasr(self, engine, samples, preview):
+        session = None
+        try:
             session = engine.start(self.language, not self.path, self.vocab.context)
             # Retain at most 30 seconds (1.92 MB) for a final full-context pass.
             short = None if self.path else bytearray()
             text = Transcript()
             last = ""
-            pending = b""
-            for block in blocks:
-                data = pending + block
+            for data in samples:
                 count = len(data) // 4
-                pending = data[count * 4:]
-                if not count:
-                    continue
-                self.seconds += count / RATE
-                pcm = memoryview(data)[:count * 4].cast("f")
-                rms = math.sqrt(sum(x*x for x in pcm) / count)
-                self.level = min(1.0, math.sqrt(rms * 5))
                 if self.path:
                     engine.lib.file_push(session, data, count)
                     pieces = list(drain(engine.lib, session))
@@ -293,7 +325,7 @@ class Recording:
                     if self.seconds > 30:
                         short = None
                     if short is not None:
-                        short.extend(pcm.cast("B"))
+                        short.extend(data)
                     current = text.update(engine.lib.session_push(session, data, count))
                 if current != last:
                     preview(self.vocab.apply(current))
@@ -316,16 +348,8 @@ class Recording:
                             text.done = revised
                     finally:
                         engine.lib.file_free(final)
-            result = self.vocab.apply(words_text(text.done).strip())
-            self.elapsed = time.monotonic() - (self.stopped_at or started)
-            self.word_count = len(re.findall(r"\w+(?:['’.-]\w+)*", result))
-            return result
+            return words_text(text.done).strip()
         finally:
-            blocks.close()
-            if worker:
-                if not self.capture_done.is_set():
-                    self.stop.set()
-                worker.join()
             if session:
                 release = engine.lib.file_free if self.path else engine.lib.session_free
                 release(session)

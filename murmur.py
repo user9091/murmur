@@ -58,7 +58,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from engine import Engine, Recording, ROOT, LANGUAGES
+from engine import Engine, Recording, ROOT, LANGUAGES, MODELS, MODEL_LANGUAGES
 import shortcut
 import hold
 import insertion
@@ -97,7 +97,7 @@ def button(name, tip, clicked):
 
 
 def read_prefs():
-    prefs = {"language": "English", "copy": True, "mic": "", "mic_name": "",
+    prefs = {"model": "TinyASR", "whistle_language": "", "language": "English", "copy": True, "mic": "", "mic_name": "",
              "terms": "", "use_terms": True, "preserve": True, "stats": True, "history": False}
     try:
         data = json.loads(CONFIG.read_text())
@@ -109,6 +109,12 @@ def read_prefs():
         pass
     if prefs["language"] not in LANGUAGES:
         prefs["language"] = "English"
+    if prefs["model"] not in MODELS:
+        prefs["model"] = "TinyASR"
+    if prefs["whistle_language"] not in MODEL_LANGUAGES["Whistle"]:
+        previous = prefs["language"]
+        prefs["whistle_language"] = (previous if previous in MODEL_LANGUAGES["Whistle"]
+                                     else "Auto-detect")
     return prefs
 
 
@@ -130,7 +136,8 @@ class Window(Adw.ApplicationWindow):
         self.set_content(self.toast_area)
         self.toast = None
         self.prefs = read_prefs()
-        self.names = list(LANGUAGES)
+        self.switching_model = False
+        self.names = list(MODEL_LANGUAGES[self.prefs["model"]])
         self.hold_mode = shortcut.settings()[2]
         self.recording_keys = False
         self.local_down = False
@@ -167,7 +174,7 @@ class Window(Adw.ApplicationWindow):
         self.status = box(self.state, self.detail, vertical=True, gap=5, margin_bottom=14)
         sheet = self.make_sheet()
         self.lang = Gtk.DropDown.new_from_strings(self.names)
-        self.lang.set_selected(self.names.index(self.prefs["language"]))
+        self.lang.set_selected(self.names.index(self.prefs[self.language_key()]))
         self.lang.set_enable_search(True)
         self.lang.add_css_class("language")
         self.lang.set_tooltip_text("Spoken language")
@@ -198,6 +205,13 @@ class Window(Adw.ApplicationWindow):
         logo = Gtk.Image.new_from_file(str(ROOT / "Murmur.svg"))
         logo.set_pixel_size(28)
         bar.pack_start(box(logo, label("Murmur", "brand"), margin_start=5))
+        self.model = Gtk.DropDown.new_from_strings(MODELS)
+        self.model.set_selected(MODELS.index(self.prefs["model"]))
+        self.model.set_tooltip_text("Speech model")
+        self.model.update_property([Gtk.AccessibleProperty.LABEL], ["Speech model"])
+        self.model.add_css_class("model-picker")
+        self.model.connect("notify::selected", self.choose_model)
+        bar.pack_start(self.model)
         self.open_button = button("document-open", "Transcribe an audio file  (Ctrl+O)", self.open_audio)
         self.settings_window = None
         self.history_window = None
@@ -471,8 +485,28 @@ class Window(Adw.ApplicationWindow):
                                         "Last recording. Finish time runs from stop to final text.")
         self.stats.set_visible(bool(stats and self.prefs["stats"]))
 
+    def language_key(self):
+        return "whistle_language" if self.prefs["model"] == "Whistle" else "language"
+
+    def choose_model(self, control, *_):
+        index = control.get_selected()
+        if index >= len(MODELS) or MODELS[index] == self.prefs["model"]:
+            return
+        self.switching_model = True
+        try:
+            self.prefs["model"] = MODELS[index]
+            self.names = list(MODEL_LANGUAGES[self.prefs["model"]])
+            self.lang.set_model(Gtk.StringList.new(self.names))
+            self.lang.set_selected(self.names.index(self.prefs[self.language_key()]))
+        finally:
+            self.switching_model = False
+        self.save()
+
     def save(self, *_):
-        self.prefs.update(language=self.names[self.lang.get_selected()], copy=self.auto.get_active())
+        if self.switching_model or self.lang.get_selected() >= len(self.names):
+            return
+        self.prefs[self.language_key()] = self.names[self.lang.get_selected()]
+        self.prefs["copy"] = self.auto.get_active()
         try:
             CONFIG.parent.mkdir(parents=True, exist_ok=True)
             tmp = CONFIG.with_suffix(".tmp")
@@ -550,7 +584,7 @@ class Window(Adw.ApplicationWindow):
     def mode(self, state):
         idle = state == "idle"
         waiting = state == "finishing"
-        for b in (self.open_button, self.lang, self.gear, self.history_button):
+        for b in (self.open_button, self.model, self.lang, self.gear, self.history_button):
             b.set_sensitive(idle)
         self.editor.set_editable(idle)
         self.editor.set_cursor_visible(idle)
@@ -869,8 +903,8 @@ class Murmur(Adw.Application):
         self.target = None
         self.before = None if self.external else self.window.text()
         prefs = self.window.prefs
-        job = self.job = Recording(prefs["language"], path, prefs["mic"],
-                                   prefs["terms"] if prefs["use_terms"] else "")
+        job = self.job = Recording(prefs[self.window.language_key()], path, prefs["mic"],
+                                   prefs["terms"] if prefs["use_terms"] else "", model=prefs["model"])
         if self.idle_timer:
             GLib.source_remove(self.idle_timer)
             self.idle_timer = 0
