@@ -6,7 +6,26 @@ Murmur turns speech into text on **GNOME Wayland**. Dictate a note, transcribe a
 | --- | --- |
 | ![Murmur with a sample transcript, audio length, finish time and word count](screenshots/main.png) | ![Optional history with search and per-entry Copy buttons](screenshots/history.png) |
 
-## Quick start on Fedora Workstation
+## Download and install on Fedora Workstation
+
+**[Download Murmur 1.0.0 for Fedora x86-64](https://github.com/user9091/murmur/releases/download/v1.0.0/murmur-dictation-1.0.0-1.x86_64.rpm)** · [Release notes and SHA-256 checksum](https://github.com/user9091/murmur/releases/tag/v1.0.0)
+
+The RPM includes the compiled engine and all 39 compressed model files, about 1.3 GB. Use it on GNOME Wayland with PipeWire. No compiler, Git checkout or separate model download is needed.
+
+1. Download the **.rpm** asset. Open a terminal in the folder containing it.
+2. Install it with DNF. Fedora will resolve the desktop and audio dependencies. The RPM is unsigned. You can verify its checksum first by downloading `SHA256SUMS` into the same folder and running `sha256sum -c SHA256SUMS`.
+
+   ```sh
+   sudo dnf install ./murmur-dictation-1.0.0-1.x86_64.rpm
+   ```
+
+3. Open **Murmur** from Activities or run `murmur-dictation`. Choose a language, click the microphone, wait for **Listening**, speak and click again. To dictate in other apps, enable **Settings → Shortcuts → Global shortcut**.
+
+If you previously installed from source, turn off the global shortcut, close Murmur and run the old copy’s `uninstall.sh` before switching to the RPM. This prevents the per-user launcher from taking precedence and preserves your preferences. Re-enable the shortcut from the new app.
+
+To remove the RPM, disable the global shortcut, close Murmur and run `sudo dnf remove murmur-dictation`. Preferences and history stay in your account.
+
+## Build from source instead
 
 Murmur targets x86-64 Linux with GNOME, Wayland and PipeWire. These instructions were tested on Fedora Workstation. Use a recent Rust toolchain supporting the 2024 edition. Initial setup downloads about 1.3 GB of compressed language models. Allow about 6 GB of free space for the checkout, build cache and installed copy.
 
@@ -23,7 +42,7 @@ command -v ffmpeg >/dev/null || sudo dnf install ffmpeg-free
 
 ### 2. Get the source
 
-On this GitHub page, choose **Code → Download ZIP**, extract the archive and open a terminal inside the extracted folder beside `prepare.sh`. You can also clone with the URL from **Code → HTTPS**. For a private repository, sign in with a GitHub account that has access.
+On this GitHub page, choose **Code → Download ZIP**, extract the archive and open a terminal inside the extracted folder beside `prepare.sh`. You can also clone with the URL from **Code → HTTPS**.
 
 ### 3. Build and try it
 
@@ -108,7 +127,11 @@ Closing the editor discards unsaved edits. Optional history contains text, time 
 | Preferences, vocabulary, shortcut and indicator position | `~/.config/murmur-dictation/` |
 | Optional transcription history | `~/.local/state/murmur-dictation/history.sqlite3` |
 
-To update, close Murmur, obtain the new source and rerun `./prepare.sh` and `./install.sh`. To uninstall, clear history first if you want to remove its entries, close Murmur and run `./uninstall.sh` in the source folder. This removes the installed app and its GNOME shortcut. Preferences, history, exported files and the source folder are retained.
+For source installations, close Murmur, obtain the new source and rerun `./prepare.sh` and `./install.sh`. To uninstall, clear history first if you want to remove its entries, close Murmur and run `./uninstall.sh` in the source folder. This removes the installed app and its GNOME shortcut. Preferences, history, exported files and the source folder are retained.
+
+## Build the Fedora package
+
+After running `./prepare.sh`, install `rpm-build` and `desktop-file-utils` and run `./packaging/build-rpm.sh` as a normal user. The RPM is written to `.build/rpm/RPMS/x86_64/`.
 
 ## Engine and attribution
 
